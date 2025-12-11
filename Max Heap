@@ -1,0 +1,223 @@
+
+//MAX HEAP IMPLEMENTATION USING BINARY TREE AND QUEUE FOR LEVEL ORDER INSERTION
+#include <iostream>
+#include <fstream>
+using namespace std;
+
+/*
+What to do next:
+1) test delete max function
+2) implement 3 delete use cases in main.
+3) 
+*/
+struct treeNode { //typical Tree node structure
+    int data;
+    treeNode* left;
+    treeNode* right;
+    treeNode* parent; //Every node has a parent pointer for sifting up
+
+    treeNode(int k) {
+        data = k;
+        left = nullptr;
+        right = nullptr;
+        parent = nullptr;
+    }
+};
+
+struct HeapQueueNode {
+    treeNode* tn;
+    HeapQueueNode* next;
+};
+
+struct HeapQueue {
+    HeapQueueNode* front;
+    HeapQueueNode* rear;
+};
+
+void initQueue(HeapQueue& q) {
+    q.front = nullptr;
+    q.rear = nullptr;
+}
+
+void hqEnqueue(HeapQueue& q, treeNode* tn) {
+    HeapQueueNode* newNode = new HeapQueueNode();
+    newNode->tn = tn;
+    newNode->next = nullptr;
+
+    if (q.rear == nullptr) {
+        q.front = q.rear = newNode;
+        return;
+    }
+
+    q.rear->next = newNode;
+    q.rear = newNode;
+}
+
+treeNode* hqDequeue(HeapQueue& q) {
+    if (q.front == nullptr) return nullptr;
+
+    HeapQueueNode* temp = q.front;
+    treeNode* result = temp->tn;
+
+    q.front = q.front->next;
+    if (q.front == nullptr)
+        q.rear = nullptr;
+
+    delete temp;
+    return result;
+}
+
+void siftUp(treeNode* node) {
+    while (node->parent && node->data > node->parent->data) {
+        swap(node->data, node->parent->data);
+        node = node->parent;
+    }
+}
+
+void siftDown(treeNode* node) {
+    while (node) {
+        treeNode* largest = node;
+
+        if (node->left && node->left->data > largest->data)
+            largest = node->left;
+
+        if (node->right && node->right->data > largest->data)
+            largest = node->right;
+
+        if (largest == node)
+            break;
+
+        swap(node->data, largest->data);
+        node = largest;
+    }
+}
+
+treeNode* insertIntoHeap(treeNode* root, int value) {
+    treeNode* nn = new treeNode(value);
+
+    if (root == nullptr)
+        return nn;
+
+    HeapQueue q = { nullptr, nullptr };
+    hqEnqueue(q, root);
+
+    while (true) {
+        treeNode* curr = hqDequeue(q);
+
+        if (curr->left == nullptr) {
+            curr->left = nn;
+            nn->parent = curr;
+            break;
+        }
+        else hqEnqueue(q, curr->left);
+
+        if (curr->right == nullptr) {
+            curr->right = nn;
+            nn->parent = curr;
+            break;
+        }
+        else hqEnqueue(q, curr->right);
+    }
+
+    siftUp(nn);
+    return root;
+}
+
+treeNode* getLastNode(treeNode* root) {
+    HeapQueue q = { nullptr, nullptr };
+    hqEnqueue(q, root);
+
+    treeNode* curr = nullptr;
+    while (true) {
+        curr = hqDequeue(q);
+        if (!curr) break;
+
+        if (curr->left) hqEnqueue(q, curr->left);
+        if (curr->right) hqEnqueue(q, curr->right);
+    }
+    return curr;
+}
+
+
+treeNode* deleteMax(treeNode* root) {
+    if (!root) return nullptr;
+
+    treeNode* last = getLastNode(root);
+    root->data = last->data;
+
+    treeNode* p = last->parent;
+    if (p->left == last) p->left = nullptr;
+    else if (p->right == last) p->right = nullptr;
+
+    delete last;
+
+    siftDown(root);
+    return root;
+}
+
+void printLevels(treeNode* root) {
+    if (!root) {
+        cout << "Empty Heap\n";
+        return;
+    }
+
+    HeapQueue current;
+    HeapQueue next;
+    initQueue(current);
+    initQueue(next);
+
+    // Start with root
+    hqEnqueue(current, root);
+
+    while (current.front != nullptr) {
+
+        // Process one full level
+        while (current.front != nullptr) {
+            treeNode* node = hqDequeue(current);
+            cout << node->data << " ";
+
+            if (node->left)
+                hqEnqueue(next, node->left);
+
+            if (node->right)
+                hqEnqueue(next, node->right);
+        }
+
+        cout << endl;  // End of one level
+
+        // Move next → current
+        current = next;
+
+        // Reset next queue
+        initQueue(next);
+    }
+    cout << endl;
+}
+
+
+int main()
+{
+    ifstream userTxt("input.txt"); // Open input file
+    if (!userTxt.is_open()) { //Check if file opened
+        cout << "Error: input.txt failed to open." << endl;
+        return 1;
+    }
+
+    int arr[20];        //Array to hold AVL values
+    int count = 0;      //Count to track and access array location
+
+    while (userTxt >> arr[count]) {
+        count++;
+        if (count >= 20) break;
+    }
+    userTxt.close();
+
+	treeNode* root = nullptr; // Initialize root of the heap    
+
+    for (int i = 0; i < count; i++) {
+        root = insertIntoHeap(root, arr[i]);
+        printLevels(root);
+    }
+
+}
+
